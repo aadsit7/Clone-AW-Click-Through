@@ -5781,6 +5781,7 @@
         ctx: { device: 'Windows', network: 'Corporate', compliant: true },
         packHrs: 8, configHrs: 2, currentHrs: 24,
         roiInputs: { users: 5000, ticketsPerUserPerMonth: 0.035, avgHandleMins: 18 },
+        cloneForm: { companyName: '', description: '' },
         copied: false,
         flippedCards: { card0: false, card1: false, card2: false, card3: false },
         visitedTabs: [],
@@ -6002,7 +6003,8 @@
       const TABS = [
         { id: 'problems', label: 'Current State', icon: 'alert-triangle' },
         { id: 'solution', label: 'Recast Approach', icon: 'workflow' },
-        { id: 'roi', label: 'Business Impact', icon: 'bar-chart-3' }
+        { id: 'roi', label: 'Business Impact', icon: 'bar-chart-3' },
+        { id: 'clone', label: 'Clone', icon: 'copy' }
       ];
 
       const NEW_CARDS = [
@@ -6789,7 +6791,9 @@
                     ? 'One package, every workspace &mdash; laptop, Cloud PC, or VDI.'
                     : STATE.activeTab==='solution'
                       ? 'One model that stops multiplying work per platform.'
-                      : 'Keep applications running smoothly as platforms change.'
+                      : STATE.activeTab==='clone'
+                        ? 'Enter the company details to set up a clone.'
+                        : 'Keep applications running smoothly as platforms change.'
                 }</div>
               </div>
             </div>
@@ -6847,7 +6851,34 @@
         if (STATE.activeTab==='problems') return renderProblems();
         if (STATE.activeTab==='solution') return renderSolution();
         if (STATE.activeTab==='roi') return renderROI();
+        if (STATE.activeTab==='clone') return renderClone();
         return '';
+      }
+
+      // Escape user-typed text before interpolating it into panel markup.
+      function escHtml(s){
+        return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+      }
+
+      function renderClone(){
+        const f = STATE.cloneForm;
+        return `
+          <section id="panel-clone" class="space-y-4">
+            <h2 class="text-lg font-bold text-[#0A1C60]">Clone</h2>
+            <div class="section-card p-6 max-w-xl">
+              <form class="flex flex-col gap-4" onsubmit="return false;">
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-[#4A5568]">Company name <span class="text-red-500" aria-hidden="true">*</span></span>
+                  <input type="text" id="clone-company-name" value="${escHtml(f.companyName)}" required placeholder="e.g. Acme Corporation" autocomplete="organization" class="rounded border border-slate-200 bg-white p-3 text-sm focus-ring" />
+                </label>
+                <label class="flex flex-col gap-1">
+                  <span class="text-xs text-[#4A5568]">Description <span class="text-slate-400">(optional)</span></span>
+                  <textarea id="clone-description" rows="4" placeholder="Add any details about this company&hellip;" class="min-h-[100px] rounded border border-slate-200 bg-white p-3 text-sm leading-5 focus-ring">${escHtml(f.description)}</textarea>
+                </label>
+              </form>
+            </div>
+          </section>
+        `;
       }
 
       function renderProblems(){
@@ -12615,6 +12646,8 @@
 
         let _roiDebounce = null;
         root.addEventListener('input', (e) => {
+          if (e.target?.id === 'clone-company-name') { STATE.cloneForm.companyName = e.target.value; return; }
+          if (e.target?.id === 'clone-description')  { STATE.cloneForm.description = e.target.value; return; }
           if (e.target?.id === 'ip-engineers')    { STATE.ipCalc.engineers = e.target.value; return; }
           if (e.target?.id === 'ip-employees')    { STATE.ipCalc.employees = e.target.value; return; }
           if (e.target?.id === 'roi-employees') { const n = cleanNum(e.target.value); if (n > 0) { deriveFromEmployees(n); calculateImpact(); clearTimeout(_roiDebounce); _roiDebounce = setTimeout(() => render(), 600); } return; }
